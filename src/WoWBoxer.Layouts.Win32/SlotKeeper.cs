@@ -136,12 +136,15 @@ public sealed class SlotKeeper
     /// Places every window again – for 30 s after a pause or "Re-arrange", for <paramref name="span"/> after a swap (the
     /// windows have loaded long ago; a few seconds catch the game's own resize, longer only fights it).
     /// </summary>
-    public void Settle(TimeSpan? span = null)
+    /// <param name="onlyLoaded">Use <paramref name="span"/> only for windows that have been open longer than the loading
+    /// time; a window that is still loading keeps its full placing time.</param>
+    public void Settle(TimeSpan? span = null, bool onlyLoaded = false)
     {
         foreach (var h in _slots.Keys.ToList())
         {
+            var loading = _since.TryGetValue(h, out var since) && DateTime.UtcNow - since < SquadWatcher.ReapplyTime && !_for.ContainsKey(h);
             Assign(h, _slots[h]);
-            if (span is { } s) _for[h] = s;
+            if (span is { } s && !(onlyLoaded && loading)) _for[h] = s;
         }
     }
 

@@ -31,7 +31,23 @@ public static class LayoutEngine
         var y = area.Y + Geometry.Round(area.Height * slot.Y / 100);
         var right = area.X + Geometry.Round(area.Width * (slot.X + slot.W) / 100);
         var bottom = area.Y + Geometry.Round(area.Height * (slot.Y + slot.H) / 100);
-        return Fit(new PixelRect(x, y, right - x, bottom - y), slot.Fit ?? options.Fit, slot.Anchor, options.MinAspect, FrameSize(options, dpi));
+        var frame = FrameSize(options, dpi);
+        var fit = Fit(new PixelRect(x, y, right - x, bottom - y), slot.Fit ?? options.Fit, slot.Anchor, options.MinAspect, frame);
+        return AtLeastGameMinimum(fit, frame);
+    }
+
+    /// <summary>
+    /// The smallest game area WoW accepts (measured on Classic Era, 2026-11-03: asked for 384×240 and 405×243, the game
+    /// put its window back to 427×263 every time). A slot smaller than that made WoWBoxer and the game resize the window
+    /// back and forth; the slot is now grown to the game's minimum, from its top-left corner.
+    /// </summary>
+    public static readonly (int Width, int Height) GameMinimum = (427, 263);
+
+    public static PixelRect AtLeastGameMinimum(PixelRect rect, (int Width, int Height) frame)
+    {
+        var w = Math.Max(rect.Width, GameMinimum.Width + frame.Width);
+        var h = Math.Max(rect.Height, GameMinimum.Height + frame.Height);
+        return w == rect.Width && h == rect.Height ? rect : rect with { Width = w, Height = h };
     }
 
     /// <summary>

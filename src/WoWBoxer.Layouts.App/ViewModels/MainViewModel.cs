@@ -380,7 +380,10 @@ public sealed partial class MainViewModel : ObservableObject
             }
             else
             {
-                _keeper.Settle();   // windows that opened or moved meanwhile go to their slots now
+                // windows that opened or moved meanwhile go to their slots now. They loaded long ago, so they are placed
+                // for a few seconds only (like a swap): 30 s of re-placing every second made Start fight a game that keeps
+                // its own size, and the windows bounced until Stop.
+                _keeper.Settle(SwapSettleTime, onlyLoaded: true);
                 _guard?.Resume();
                 ApplyOnTop();
                 Status.Info("Started: every WoW window of the squad goes to its slot.");

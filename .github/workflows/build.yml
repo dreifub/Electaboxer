@@ -55,6 +55,21 @@ jobs:
       - name: Update channel checker compiles
         run: dotnet build tools/channel-check -c Release
 
+      # ElectaBoxer fork: the app itself, ready to run (copy the folder anywhere, start WoWBoxer.exe)
+      - name: Publish the app
+        shell: pwsh
+        run: |
+          dotnet publish src/WoWBoxer.Layouts.App -c Release -r win-x64 --self-contained false -o out/app -p:Version=0.7.2-electa.1
+          if ($LASTEXITCODE -ne 0) { throw "app publish failed" }
+          dotnet publish src/WoWBoxer.Layouts.Cli -c Release -r win-x64 --self-contained false -o out/app -p:Version=0.7.2-electa.1
+          if ($LASTEXITCODE -ne 0) { throw "cli publish failed" }
+
+      - name: Upload the app
+        uses: actions/upload-artifact@v4
+        with:
+          name: WoWBoxer-electa
+          path: out/app
+
       - name: Upload website screenshots
         uses: actions/upload-artifact@v4
         with:
