@@ -29,8 +29,13 @@ public sealed class AppSettings
     public string? BattleNetExe { get; set; }
     /// <summary>The last used WoW client exe (any install); updated from the open clients, found automatically when empty.</summary>
     public string? GameExe { get; set; }
-    /// <summary>Set WoW's UI Scale automatically (while the clients are closed) so the whole action bar fits.</summary>
-    public bool AutoFitActionBar { get; set; } = true;
+    /// <summary>
+    /// Set WoW's UI Scale automatically (while the clients are closed) so the whole action bar fits.
+    /// Off by default: it writes the game's Config.wtf (an in-game setting). Saved under a new key so the old default
+    /// (on) is not carried over from earlier versions; only the user's own click turns it on.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonPropertyName("AutoFitActionBarOptIn")]
+    public bool AutoFitActionBar { get; set; }
     /// <summary>WoW account folder per slot (index = slot - 1). Local only, never part of a shared layout.</summary>
     public List<string> Accounts { get; set; } = [];
     /// <summary>The user's own hover-to-activate values from before the app first changed them; null = the app never changed them.</summary>

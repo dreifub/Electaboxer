@@ -24,16 +24,36 @@ public static class Arranger
         var handles = placements.Select(p => p.Window.Handle).ToList();
         var slots = placements.Select(p => p.Slot).ToList();
         var before = handles.Select(WindowFinder.VisibleRectOf).ToList();
+        // Windows already in their slot are not touched at all (no second move, no nudge): Re-arrange with the clients
+        // open used to move every window twice and nudge it, and the game answered each move - the windows bounced.
+        var moved = new List<int>();
         for (var i = 0; i < n; i++)
         {
-            plan.Place(handles[i], slots[i]);
+            var result = plan.Place(handles[i], slots[i]);
+            if (result == PlaceResult.AlreadyThere) continue;
+            if (result == PlaceResult.Requested && plan.IsPlaced(handles[i], slots[i]) && before[i] == plan.Slots[slots[i]].Rect) continue;   // only "on top" changed
+            moved.Add(i);
             sink.Ok($"Placing {plan.Slots[slots[i]].Slot.Label}  ({placements[i].Window.ProcessName}.exe, was {before[i]})");
         }
-        await Task.Delay(1500, cancel);
-        for (var i = 0; i < n; i++) plan.Place(handles[i], slots[i]);   // second pass: the game may have resized itself, or a frame was just added
-        await Task.Delay(500, cancel);
-        await Task.WhenAll(handles.Select((h, i) => plan.NudgeAsync(h, slots[i])));
-        await Task.Delay(1000, cancel);
+        if (moved.Count > 0)
+        {
+            await Task.Delay(1500, cancel);
+            // second pass only where the game resized itself after the first move; a window the game puts back to the
+            // same size again is left alone (it keeps its own size: Display Mode, not WoWBoxer, decides then)
+            var after = moved.ToDictionary(i => i, i => WindowFinder.VisibleRectOf(handles[i]));
+            var again = moved.Where(i => !plan.IsPlaced(handles[i], slots[i])).ToList();
+            foreach (var i in again) plan.Place(handles[i], slots[i]);
+            if (again.Count > 0) await Task.Delay(1000, cancel);
+            foreach (var i in again)
+                if (!plan.IsPlaced(handles[i], slots[i]) && WindowFinder.VisibleRectOf(handles[i]) == after[i])
+                    sink.Warn($"{plan.Slots[slots[i]].Slot.Label}: the game keeps its own size, so WoWBoxer leaves it there (in WoW set Display Mode = Windowed).");
+            if (plan.Profile.Options.ResizeNudge)
+            {
+                await Task.WhenAll(moved.Where(i => plan.IsPlaced(handles[i], slots[i])).Select(i => plan.NudgeAsync(handles[i], slots[i])));
+                await Task.Delay(500, cancel);
+            }
+        }
+        else sink.Ok("Every window is already in its slot.");
 
         var titled = new HashSet<(nint, int)>();
         var ok = true;

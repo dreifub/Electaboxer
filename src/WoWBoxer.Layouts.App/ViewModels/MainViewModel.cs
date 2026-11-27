@@ -2050,7 +2050,11 @@ public sealed partial class MainViewModel : ObservableObject
         var placements = Placements();
         if (placements.Count == 0) return;
         foreach (var (window, slot) in placements)
+        {
+            if (!Current.Options.Borderless) WindowPlacer.RestoreFrame(window.Handle);   // Place no longer adds frames by itself
             plan.Place(window.Handle, slot);
+        }
+        if (!Current.Options.Borderless) ApplyOnTop();   // RestoreFrame cleared "on top"
         Status.Info(Current.Options.Borderless
             ? $"Removed title bars on {placements.Count} WoW window(s)."
             : $"Restored title bars on {placements.Count} WoW window(s).");

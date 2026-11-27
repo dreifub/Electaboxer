@@ -27,7 +27,11 @@ public static class WindowPlacer
         }
         if (!IsWindow(h)) return PlaceResult.Gone;
         if (IsZoomed(h) || IsIconic(h)) ShowWindowAsync(h, SW_SHOWNOACTIVATE);   // un-maximise / un-minimise without activating
-        var styleChanged = borderless ? MakeBorderless(h) : AddFrame(h);
+        // Only "Borderless" (the user's own opt-in) restyles a window. Otherwise the window keeps the chrome it has:
+        // WoWBoxer used to add a frame to every window on each Re-arrange, which changed the game's own window mode
+        // (Windowed (Fullscreen) became a framed window) and made the game resize itself back - the windows bounced.
+        // "Give title bars back" (RestoreFrame) still puts frames back on the user's click.
+        var styleChanged = borderless && MakeBorderless(h);
         // "Always on top" is applied every time, also when the window is already in place (it used to be skipped then,
         // so a main window never became topmost and a follower could never be taken off "on top" again).
         var zChanged = ApplyZOrder(h, z);
