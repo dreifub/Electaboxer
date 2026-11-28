@@ -135,6 +135,7 @@ public sealed partial class MainViewModel : ObservableObject
         FixUiScaleCommand = new RelayCommand(FixUiScale, () => Current is not null);
         ResetUiScaleCommand = new RelayCommand(ResetUiScale, () => UiScaleNow.Use);
 
+        WindowTrace.Start(StatusLog.LogFolder);   // ElectaBoxer: window-trace.log, who moved which WoW window
         RefreshMonitors();
         LoadProfiles();
         RefreshWindows();
@@ -373,6 +374,7 @@ public sealed partial class MainViewModel : ObservableObject
         set
         {
             if (!Set(ref _paused, value)) return;
+            WindowTrace.Note(value ? "STOP" : "START");
             if (value)
             {
                 _autoStopAt = null;
@@ -1596,6 +1598,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         if (DateTime.UtcNow < at) return;
         _autoStopAt = null;
+        WindowTrace.Note("auto stop: placing is done");
         Paused = true;
         Status.Ok("Done: every window is in its slot. Press Start to place them again.");
     }
@@ -1970,6 +1973,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>"Re-arrange": snaps every open squad window back into its slot.</summary>
     private async Task ArrangeAsync()
     {
+        WindowTrace.Note("RE-ARRANGE clicked");
         ResetSwap(quiet: true);   // Re-arrange = every client back in its home slot
         _guard?.Resume();
         if (Plan() is not { } plan) return;

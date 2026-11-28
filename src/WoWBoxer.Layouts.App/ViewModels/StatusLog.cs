@@ -38,6 +38,7 @@ public sealed class StatusLog : IStatusSink
         message = message.Replace(_userProfile, "%USERPROFILE%", StringComparison.OrdinalIgnoreCase);
         var line = new StatusLine(Demo.Now(), level, message);
         WriteFile(line);
+        WindowTrace.Note($"app says: {message}");
         var dispatcher = Application.Current?.Dispatcher;
         if (dispatcher is null) return;
         if (dispatcher.CheckAccess()) Add(line);

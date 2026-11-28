@@ -26,7 +26,11 @@ public static class WindowPlacer
             return PlaceResult.Requested;
         }
         if (!IsWindow(h)) return PlaceResult.Gone;
-        if (IsZoomed(h) || IsIconic(h)) ShowWindowAsync(h, SW_SHOWNOACTIVATE);   // un-maximise / un-minimise without activating
+        if (IsZoomed(h) || IsIconic(h))
+        {
+            WindowTrace.App(h, IsZoomed(h) ? "un-maximize" : "un-minimize");
+            ShowWindowAsync(h, SW_SHOWNOACTIVATE);   // un-maximise / un-minimise without activating
+        }
         // Only "Borderless" (the user's own opt-in) restyles a window. Otherwise the window keeps the chrome it has:
         // WoWBoxer used to add a frame to every window on each Re-arrange, which changed the game's own window mode
         // (Windowed (Fullscreen) became a framed window) and made the game resize itself back - the windows bounced.
@@ -38,6 +42,7 @@ public static class WindowPlacer
         if (!styleChanged && IsAt(h, rect)) return zChanged ? PlaceResult.Requested : PlaceResult.AlreadyThere;
 
         var r = WithInvisibleFrame(h, rect);
+        WindowTrace.App(h, $"move from {WindowFinder.VisibleRectOf(h)} to {rect}{(styleChanged ? " (made borderless)" : "")}");
         SetWindowPos(h, 0, r.X, r.Y, r.Width, r.Height, NoActivateAsync | SWP_FRAMECHANGED | SWP_SHOWWINDOW | SWP_NOZORDER);
         if (borderless) ChromeNudge(h, r);
         return PlaceResult.Requested;
@@ -56,6 +61,7 @@ public static class WindowPlacer
         if (!IsWindow(h)) return false;
         var top = z == ZOrder.Top;
         if (IsTopmost(h) == top) return false;
+        WindowTrace.App(h, top ? "set on top" : "clear on top");
         SetWindowPos(h, top ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOOWNERZORDER | NoActivateAsync);
         return true;
     }
@@ -69,6 +75,7 @@ public static class WindowPlacer
         if (Sandbox.Active || !IsWindow(h)) return;
         const uint flags = NoActivateAsync | SWP_NOZORDER;
         var r = WithInvisibleFrame(h, rect);
+        WindowTrace.App(h, $"resize nudge at {rect}");
         SetWindowPos(h, 0, r.X, r.Y, r.Width - 2, r.Height - 2, flags);
         await Task.Delay(250, cancel).ConfigureAwait(false);
         SetWindowPos(h, 0, r.X, r.Y, r.Width, r.Height, flags);
@@ -92,6 +99,7 @@ public static class WindowPlacer
         var ex = GetWindowLong(h, GWL_EXSTYLE);
         var (nextStyle, nextEx) = WindowChrome.ToBorderless(style, ex);
         if (nextStyle == style && nextEx == ex) return false;
+        WindowTrace.App(h, "remove title bar (borderless)");
         SetWindowLong(h, GWL_STYLE, nextStyle);
         SetWindowLong(h, GWL_EXSTYLE, nextEx);
         WindowChrome.ApplyCornerPreference(h, borderless: true);
@@ -106,6 +114,7 @@ public static class WindowPlacer
         var ex = GetWindowLong(h, GWL_EXSTYLE);
         var (nextStyle, nextEx) = WindowChrome.ToFramed(style, ex);
         if (nextStyle == style && nextEx == ex) return false;
+        WindowTrace.App(h, "add title bar");
         SetWindowLong(h, GWL_STYLE, nextStyle);
         SetWindowLong(h, GWL_EXSTYLE, nextEx);
         WindowChrome.ApplyCornerPreference(h, borderless: false);
@@ -120,6 +129,7 @@ public static class WindowPlacer
         var style = GetWindowLong(h, GWL_STYLE);
         var ex = GetWindowLong(h, GWL_EXSTYLE);
         var (nextStyle, nextEx) = WindowChrome.ToFramed(style, ex);
+        WindowTrace.App(h, "give title bar back, clear on top");
         SetWindowLong(h, GWL_STYLE, nextStyle);
         SetWindowLong(h, GWL_EXSTYLE, nextEx);
         WindowChrome.ApplyCornerPreference(h, borderless: false);
@@ -131,6 +141,7 @@ public static class WindowPlacer
     {
         if (r.Width < 1 || r.Height < 1) return;
         const uint flags = NoActivateAsync | SWP_NOMOVE | SWP_NOZORDER;
+        WindowTrace.App(h, "borderless 1 px nudge");
         SetWindowPos(h, 0, 0, 0, r.Width + 1, r.Height, flags);
         SetWindowPos(h, 0, 0, 0, r.Width, r.Height, flags | SWP_FRAMECHANGED);
     }
