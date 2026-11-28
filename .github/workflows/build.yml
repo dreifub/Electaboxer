@@ -70,6 +70,25 @@ jobs:
           name: WoWBoxer-electa
           path: out/app
 
+      # ElectaBoxer fork: a real installer (Setup.exe) to hand to friends. Its own id and channel, so it never picks up
+      # the official WoWBoxer updates and the official app never replaces it.
+      - name: Package the installer
+        shell: pwsh
+        run: |
+          dotnet tool install -g vpk --version 1.2.161
+          vpk pack --packId WoWBoxer.Electa --packVersion 0.7.2-electa.1 --packDir out/app `
+            --mainExe WoWBoxer.exe --packTitle "WoWBoxer (ElectaBoxer)" --packAuthors "WoWBoxer, ElectaBoxer" `
+            --icon src/WoWBoxer.Layouts.App/Assets/app.ico --splashImage src/WoWBoxer.Layouts.App/Assets/splash.png `
+            --runtime win-x64 --framework net10.0-x64-desktop --channel electa -o out/installer
+          if ($LASTEXITCODE -ne 0) { throw "vpk pack failed ($LASTEXITCODE)" }
+          Get-ChildItem out/installer
+
+      - name: Upload the installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: WoWBoxer-electa-Setup
+          path: out/installer/*Setup.exe
+
       - name: Upload website screenshots
         uses: actions/upload-artifact@v4
         with:
