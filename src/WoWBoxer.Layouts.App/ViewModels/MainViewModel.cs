@@ -375,6 +375,7 @@ public sealed partial class MainViewModel : ObservableObject
             if (!Set(ref _paused, value)) return;
             if (value)
             {
+                _autoStopAt = null;
                 _live?.Cancel();
                 Status.Info("Stopped: WoW windows are left alone until you press Start.");
             }
@@ -384,6 +385,7 @@ public sealed partial class MainViewModel : ObservableObject
                 // for a few seconds only (like a swap): 30 s of re-placing every second made Start fight a game that keeps
                 // its own size, and the windows bounced until Stop.
                 _keeper.Settle(SwapSettleTime, onlyLoaded: true);
+                _autoStopAt = DateTime.UtcNow + SwapSettleTime + TimeSpan.FromSeconds(1);
                 _guard?.Resume();
                 ApplyOnTop();
                 Status.Info("Started: every WoW window of the squad goes to its slot.");
@@ -1550,6 +1552,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             _guard?.Reassert();   // safety net next to the event hooks
             if (!_stepping && !Busy && Plan() is { } plan) _ = StepAsync(plan);
+            else if (!_stepping) AutoStop();
         }
         var running = RunningClientsNow();
         if (running == 0 && _lastRunning > 0) AutoFitUiScale("the last client closed");
@@ -1572,6 +1575,29 @@ public sealed partial class MainViewModel : ObservableObject
         {
             _stepping = false;
         }
+        AutoStop();
+    }
+
+    /// <summary>When Start was pressed: the time to go back to Stopped once every window sits in its slot.</summary>
+    private DateTime? _autoStopAt;
+
+    /// <summary>
+    /// Start places the squad once and then stops by itself (ElectaBoxer): it used to stay "started" until the user
+    /// pressed Stop. While clients are still missing or loading it keeps watching, and stops once they are all placed.
+    /// </summary>
+    private void AutoStop()
+    {
+        if (_paused || _autoStopAt is not { } at) return;
+        if (Missing > 0 || Opening)
+        {
+            var later = DateTime.UtcNow + SquadWatcher.ReapplyTime;   // a client that opens now gets its loading time
+            if (later > at) _autoStopAt = later;
+            return;
+        }
+        if (DateTime.UtcNow < at) return;
+        _autoStopAt = null;
+        Paused = true;
+        Status.Ok("Done: every window is in its slot. Press Start to place them again.");
     }
 
     // ---------- status and the one button ----------

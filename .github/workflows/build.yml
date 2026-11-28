@@ -59,9 +59,9 @@ jobs:
       - name: Publish the app
         shell: pwsh
         run: |
-          dotnet publish src/WoWBoxer.Layouts.App -c Release -r win-x64 --self-contained false -o out/app -p:Version=0.7.2-electa.1
+          dotnet publish src/WoWBoxer.Layouts.App -c Release -r win-x64 --self-contained false -o out/app -p:Version=0.7.2-electa.2
           if ($LASTEXITCODE -ne 0) { throw "app publish failed" }
-          dotnet publish src/WoWBoxer.Layouts.Cli -c Release -r win-x64 --self-contained false -o out/app -p:Version=0.7.2-electa.1
+          dotnet publish src/WoWBoxer.Layouts.Cli -c Release -r win-x64 --self-contained false -o out/app -p:Version=0.7.2-electa.2
           if ($LASTEXITCODE -ne 0) { throw "cli publish failed" }
 
       - name: Upload the app
@@ -76,7 +76,7 @@ jobs:
         shell: pwsh
         run: |
           dotnet tool install -g vpk --version 1.2.161
-          vpk pack --packId WoWBoxer.Electa --packVersion 0.7.2-electa.1 --packDir out/app `
+          vpk pack --packId WoWBoxer.Electa --packVersion 0.7.2-electa.2 --packDir out/app `
             --mainExe WoWBoxer.exe --packTitle "WoWBoxer (ElectaBoxer)" --packAuthors "WoWBoxer, ElectaBoxer" `
             --icon src/WoWBoxer.Layouts.App/Assets/app.ico --splashImage src/WoWBoxer.Layouts.App/Assets/splash.png `
             --runtime win-x64 --framework net10.0-x64-desktop --channel electa -o out/installer
